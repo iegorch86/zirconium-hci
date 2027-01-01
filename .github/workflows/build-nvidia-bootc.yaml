@@ -44,12 +44,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Install mkosi
-        uses: systemd/mkosi@10f43ac773de2320432903e96f6c41cbcf9fc1bb # main
+        uses: systemd/mkosi@10f43ac773de2320432903e96f6c41cbcf9fc1bb
 
       - name: Install just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.60.0"
 
       - name: Render configuration (for debugging)
         run: mkosi cat-config --debug
@@ -79,6 +82,22 @@ jobs:
           set -e
           env IMAGE_FULL="localhost/${IMAGE_NAME}:${DEFAULT_TAG}" $(which just) lint
 
+      - name: Verify shipped font caches without a writable user cache
+        shell: bash
+        run: |
+          podman run --rm --read-only --env FC_DEBUG=16 --entrypoint=fc-match \
+            "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" "Adwaita Sans" |
+            awk '
+              /FcCacheTimeValid dir "\/usr\/share\/(fonts|X11\/fonts)[/"]/ {
+                if ($(NF-3) != $NF) { print "Stale font cache:", $0; stale = 1 }
+                if ($3 == "\"/usr/share/fonts\"") root = 1
+              }
+              END {
+                if (!root) print "Missing system font cache for /usr/share/fonts"
+                exit (!root || stale)
+              }
+            '
+
       - name: Login to GitHub Container Registry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -92,7 +111,7 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
           SIGNING_SECRET: ${{ secrets.SIGNING_SECRET }}
         run: |
-          set -x
+          set -euo pipefail
           PRIVATE_KEY_FILE="$(mktemp)"
           echo "${SIGNING_SECRET}" > "${PRIVATE_KEY_FILE}"
           trap 'rm -f $PRIVATE_KEY_FILE' EXIT

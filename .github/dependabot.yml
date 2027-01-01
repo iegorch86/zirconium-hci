@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # hci-sync-upstream.sh owns assets, zdots and the upstream Lonicera pin.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"

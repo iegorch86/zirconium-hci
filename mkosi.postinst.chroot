@@ -85,7 +85,14 @@ just --completions bash | sed -E 's/([\(_" ])just/\1zjust/g' > /usr/share/bash-c
 just --completions zsh | sed -E 's/([\(_" ])just/\1zjust/g' > /usr/share/zsh/site-functions/_zjust
 just --completions fish | sed -E 's/([\(_" ])just/\1zjust/g' > /usr/share/fish/vendor_completions.d/zjust.fish
 
-fc-cache --force --really-force --system-only --verbose # recreate font-cache to pick up the added fonts
+# bootc deploys /usr with epoch mtimes. Fontconfig caches the directory
+# timestamps, so give it the same values before it scans the installed fonts.
+font_dirs=(/usr/share/fonts)
+if [[ -d /usr/share/X11/fonts ]]; then
+    font_dirs+=(/usr/share/X11/fonts)
+fi
+find "${font_dirs[@]}" -type d -exec touch -h -m -d @0 {} +
+fc-cache --really-force --system-only --verbose
 
 # Set the image-managed default; fail if the pinned zdots binding changes.
 binds=/usr/share/zirconium/zdots/system/niri/includes/binds.kdl
@@ -95,6 +102,14 @@ test "$(grep -Fxc "$nautilus_bind" "$binds")" -eq 1
 sed --sandbox -i 's/^    Mod+E hotkey-overlay-title="Open File Manager" { spawn "nautilus"; }$/    Mod+E hotkey-overlay-title="Open File Manager" { spawn "strata"; }/' "$binds"
 grep -Fx "$strata_bind" "$binds"
 test "$(grep -Fxc "$nautilus_bind" "$binds")" -eq 0
+
+# Niri stays locked with a red background if the normal locker exits.
+# Keep recovery independent of DMS and its IPC service.
+test -x /usr/bin/swaylock
+lock_bind='    Super+Ctrl+Alt+L allow-when-locked=true repeat=false hotkey-overlay-title="Start backup screen locker" { spawn "/usr/bin/swaylock" "--config" "/dev/null" "--color" "20242b" "--indicator-idle-visible"; }'
+sed --sandbox -i "/^binds {/a\\$lock_bind" "$binds"
+test "$(grep -Fxc "$lock_bind" "$binds")" -eq 1
+niri validate --config "$binds"
 
 # These files NEED to be on the image.
 test -x /usr/bin/strata
