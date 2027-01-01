@@ -85,7 +85,14 @@ just --completions bash | sed -E 's/([\(_" ])just/\1zjust/g' > /usr/share/bash-c
 just --completions zsh | sed -E 's/([\(_" ])just/\1zjust/g' > /usr/share/zsh/site-functions/_zjust
 just --completions fish | sed -E 's/([\(_" ])just/\1zjust/g' > /usr/share/fish/vendor_completions.d/zjust.fish
 
-fc-cache --force --really-force --system-only --verbose # recreate font-cache to pick up the added fonts
+# bootc deploys /usr with epoch mtimes. Fontconfig caches the directory
+# timestamps, so give it the same values before it scans the installed fonts.
+font_dirs=(/usr/share/fonts)
+if [[ -d /usr/share/X11/fonts ]]; then
+    font_dirs+=(/usr/share/X11/fonts)
+fi
+find "${font_dirs[@]}" -type d -exec touch -h -m -d @0 {} +
+fc-cache --really-force --system-only --verbose
 
 # Set the image-managed default; fail if the pinned zdots binding changes.
 binds=/usr/share/zirconium/zdots/system/niri/includes/binds.kdl

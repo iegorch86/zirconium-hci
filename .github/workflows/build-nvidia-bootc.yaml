@@ -79,6 +79,22 @@ jobs:
           set -e
           env IMAGE_FULL="localhost/${IMAGE_NAME}:${DEFAULT_TAG}" $(which just) lint
 
+      - name: Verify shipped font caches without a writable user cache
+        shell: bash
+        run: |
+          podman run --rm --read-only --env FC_DEBUG=16 --entrypoint=fc-match \
+            "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" "Adwaita Sans" |
+            awk '
+              /FcCacheTimeValid dir "\/usr\/share\/(fonts|X11\/fonts)[/"]/ {
+                if ($(NF-3) != $NF) { print "Stale font cache:", $0; stale = 1 }
+                if ($3 == "\"/usr/share/fonts\"") root = 1
+              }
+              END {
+                if (!root) print "Missing system font cache for /usr/share/fonts"
+                exit (!root || stale)
+              }
+            '
+
       - name: Login to GitHub Container Registry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
