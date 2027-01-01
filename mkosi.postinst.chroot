@@ -103,6 +103,14 @@ sed --sandbox -i 's/^    Mod+E hotkey-overlay-title="Open File Manager" { spawn 
 grep -Fx "$strata_bind" "$binds"
 test "$(grep -Fxc "$nautilus_bind" "$binds")" -eq 0
 
+# Niri stays locked with a red background if the normal locker exits.
+# Keep recovery independent of DMS and its IPC service.
+test -x /usr/bin/swaylock
+lock_bind='    Super+Ctrl+Alt+L allow-when-locked=true repeat=false hotkey-overlay-title="Start backup screen locker" { spawn "/usr/bin/swaylock" "--config" "/dev/null" "--color" "20242b" "--indicator-idle-visible"; }'
+sed --sandbox -i "/^binds {/a\\$lock_bind" "$binds"
+test "$(grep -Fxc "$lock_bind" "$binds")" -eq 1
+niri validate --config "$binds"
+
 # These files NEED to be on the image.
 test -x /usr/bin/strata
 test -f /usr/share/applications/io.github.lgse.Strata.desktop
