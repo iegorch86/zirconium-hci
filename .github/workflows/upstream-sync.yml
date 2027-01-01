@@ -23,6 +23,7 @@ jobs:
           repository: ${{ github.repository }}
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Sync Zirconium upstream and submodules in one pull request
         env:

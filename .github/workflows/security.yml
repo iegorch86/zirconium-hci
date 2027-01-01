@@ -41,6 +41,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends clamav clamav-freshclam
           sudo systemctl stop clamav-freshclam
+          # This runner uses clamscan without a running clamd service.
+          sudo sed -i '/^NotifyClamd /d' /etc/clamav/freshclam.conf
           sudo freshclam
       - name: Scan the checkout, including bundled drivers
         run: |

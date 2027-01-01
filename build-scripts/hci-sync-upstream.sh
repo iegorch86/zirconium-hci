@@ -165,7 +165,9 @@ fi
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git commit -m 'chore: sync Zirconium upstream and submodules'
-git push --force-with-lease="refs/heads/upstream-sync:$previous_branch_sha" \
+# Only the publishing step needs credentials. Use the job's GH_TOKEN via gh.
+git -c 'credential.https://github.com.helper=!gh auth git-credential' \
+  push --force-with-lease="refs/heads/upstream-sync:$previous_branch_sha" \
   origin refs/heads/upstream-sync:refs/heads/upstream-sync
 
 body_file=$(mktemp "${RUNNER_TEMP:-/tmp}/hci-upstream-body.XXXXXX")
