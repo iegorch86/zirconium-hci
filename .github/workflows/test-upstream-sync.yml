@@ -41,6 +41,8 @@ jobs:
           BASE_PKG=mkosi.profiles/base-desktop/mkosi.conf.d/fedora/mkosi.conf.d/base-desktop.conf
           HCI_PRESET=mkosi.extra/usr/lib/systemd/system-preset/00-hci.preset
           UPSTREAM_PRESET=mkosi.extra/usr/lib/systemd/system-preset/01-zirconium.preset
+          grep -Fxq 'After=systemd-tmpfiles-setup.service' \
+            mkosi.extra/usr/lib/systemd/user/dms.service.d/99-hci-strata.conf
           grep -qx '    gvfs-afc' "$HCI_DESKTOP_PKG"
           grep -qx '    gutenprint-cups' "$BASE_PKG"
           for package in \
