@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
 
       - name: Install mkosi
-        uses: systemd/mkosi@10f43ac773de2320432903e96f6c41cbcf9fc1bb
+        uses: systemd/mkosi@77918b9a881b669db5dfc2ea2105906037430206
 
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
