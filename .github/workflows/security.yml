@@ -1,0 +1,49 @@
+name: Repository security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 6 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actions:
+    name: Check workflow dependencies and security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
+        with:
+          online-audits: true
+          strict-collection: true
+          advanced-security: false
+          annotations: true
+
+  malware:
+    name: Scan repository files with ClamAV
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install ClamAV and update signatures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam
+          sudo freshclam
+      - name: Scan the checkout, including bundled drivers
+        run: |
+          clamscan --recursive --infected --alert-exceeds-max=yes \
+            --follow-dir-symlinks=0 --follow-file-symlinks=0 \
+            --exclude-dir='^\./\.git$' .
