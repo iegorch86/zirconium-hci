@@ -24,7 +24,7 @@ env:
 
 jobs:
   build_push:
-    name: Build and push image
+    name: Build and validate NVIDIA image
     permissions:
       contents: read
       packages: write
@@ -99,12 +99,14 @@ jobs:
             '
 
       - name: Login to GitHub Container Registry
+        if: github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LOGIN_USER: ${{ github.actor }}
         run: echo "${GITHUB_TOKEN}" | podman login -u "${LOGIN_USER}" --password-stdin "ghcr.io"
 
       - name: Push to GHCR
+        if: github.ref == 'refs/heads/main'
         id: push
         env:
           MAX_RETRIES: 3
